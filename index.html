@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Controle de Água</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Água">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#0f4c81">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: leve, encorajador, de uso diário — poucos elementos, toque grande.
+   IDEA: uma garrafa de água graduada que enche ao longo do dia.
+   PICTURE: a garrafa grande com água ondulando no nível da meta atingida.
+   COLOUR and TYPE: azul-profundo dominante, água ciano, acento coral para alertas; Outfit nos números, Figtree no texto.
+   LAYOUT: garrafa e total no topo, botões de copo logo abaixo, depois o dia e a semana. */
+:root{color-scheme:light dark;
+--bg:light-dark(#f2f8fc,#0b1a2b);--card:light-dark(#ffffff,#12263c);--ink:light-dark(#0c2440,#e6f1fb);
+--mute:light-dark(#5a7189,#93aac2);--line:light-dark(#d7e5f0,#20384f);
+--deep:#0f4c81;--water:#29b6e8;--water2:#7fd8f5;--coral:#ff6b5a;--ok:#1aa37a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip;
+padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.wrap{max-width:980px;margin:0 auto;padding:clamp(18px,4vw,40px) max(4vw,16px)}
+h1{font:700 clamp(28px,5vw,40px)/1.05 Outfit,sans-serif;margin:0 0 4px;text-wrap:balance}
+h2{font:600 20px/1.2 Outfit,sans-serif;margin:0 0 12px}
+.sub{color:var(--mute);margin:0}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(16px,4vw,40px);align-items:center;margin-top:18px}
+.bottle{position:relative;height:clamp(300px,52vw,420px)}
+.bottle svg{position:absolute;inset:0;width:100%;height:100%}
+.total{font:700 clamp(44px,9vw,72px)/1 Outfit,sans-serif;white-space:nowrap}
+.total small{font-size:.38em;color:var(--mute);font-weight:600}
+.pct{font:600 18px Outfit,sans-serif;color:var(--deep)}
+:root[data-theme=dark] .pct{color:var(--water2)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .pct{color:var(--water2)}}
+.falta{margin:6px 0 18px;color:var(--mute)}
+.cups{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+button{touch-action:manipulation;-webkit-tap-highlight-color:transparent;font:600 16px Figtree,sans-serif;min-height:48px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--water);outline-offset:2px}
+.cup{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px 6px;min-height:76px;background:var(--deep);color:#fff;border:0}
+.cup b{font:700 22px Outfit,sans-serif}.cup span{font-size:13px;opacity:.85}
+.cup:active{transform:scale(.97)}
+.row{display:flex;gap:10px;margin-top:10px;flex-wrap:wrap}
+.row input{flex:1 1 120px;font:16px Figtree,sans-serif;min-height:48px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 14px}
+.row button{flex:0 0 auto;padding:0 18px}
+.ghost{background:transparent}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(16px,3vw,28px);margin-top:clamp(24px,4vw,40px)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+li:first-child{border-top:0}
+li .t{color:var(--mute);width:3.2em;font-variant-numeric:tabular-nums}
+li .m{flex:1;font-weight:600;white-space:nowrap}
+li button{min-height:40px;min-width:44px;padding:0 12px;font-size:14px;color:var(--mute)}
+.empty{color:var(--mute);padding:8px 0}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;align-items:end;height:170px}
+.day{display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end}
+.bar{width:100%;max-width:38px;border-radius:10px 10px 4px 4px;background:var(--water);min-height:4px;position:relative}
+.bar.hit{background:var(--deep)}
+:root[data-theme=dark] .bar.hit{background:var(--water2)}
+.day .v{font-size:12px;color:var(--mute);white-space:nowrap}
+.day .n{font-size:13px;font-weight:600}
+.day.today .n{color:var(--coral)}
+.goalline{font-size:13px;color:var(--mute);margin-top:12px}
+.streak{font:600 15px Figtree,sans-serif;margin-top:6px}
+.cfg{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px}
+.cfg label{color:var(--mute);font-size:14px}
+.cfg input{width:110px;font:16px Figtree,sans-serif;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 10px}
+.status{font-size:13px;color:var(--mute);margin-top:22px}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(120px);background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:14px;display:flex;gap:14px;align-items:center;transition:transform .25s;z-index:5;max-width:92vw}
+.toast.on{transform:translateX(-50%) translateY(0)}
+.toast button{min-height:36px;background:transparent;color:var(--water2);border:0;padding:0 6px}
+.ritmo{border-radius:16px;padding:12px 14px;margin:0 0 16px;background:light-dark(#e3f3fb,#143650);font-size:15px}
+.ritmo b{font-weight:600}.ritmo .st{font:600 16px Outfit,sans-serif;display:block;margin-bottom:2px}
+.ritmo.atras{background:light-dark(#ffece9,#3a2220)}.ritmo.atras .st{color:var(--coral)}
+.ritmo.ok .st{color:var(--ok)}
+.alerta{display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:var(--coral);color:#fff;border-radius:16px;padding:12px 14px;margin-top:16px}
+.alerta[hidden]{display:none}
+.alerta p{margin:0;flex:1 1 220px;font-weight:500}.alerta b{font:700 18px Outfit,sans-serif;display:block}
+.alerta button{background:#fff;color:#b8382b;border:0;padding:0 16px}
+.plano{margin-top:clamp(16px,3vw,28px)}
+.marcos{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-bottom:6px}
+.marco{border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.marco .h{font:700 20px Outfit,sans-serif}.marco .q{font-weight:600}.marco .s{font-size:13px;color:var(--mute)}
+.marco.feito{border-color:var(--ok)}.marco.feito .s{color:var(--ok)}
+.marco.perdido .s{color:var(--coral)}.marco.agora{border-color:var(--water);box-shadow:0 0 0 2px var(--water) inset}
+details{margin-top:14px}summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+.ed{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0}
+.ed label{font-size:14px;color:var(--mute)}
+.ed input,.ed select{width:96px;font:16px Figtree,sans-serif;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 10px}
+.ed button{min-height:44px;padding:0 14px}
+.ed[hidden]{display:none}
+.note{font-size:13px;color:var(--mute);margin:6px 0 0}
+@keyframes wave{to{transform:translateX(-200px)}}
+.wv{animation:wave 4s linear infinite}.wv2{animation-duration:6s;opacity:.55}
+@media (prefers-reduced-motion:reduce){.wv{animation:none}.toast{transition:none}}
+@media(max-width:640px){.hero,.grid2{grid-template-columns:minmax(0,1fr)}.bottle{height:280px}}
+.login{max-width:420px;margin:12vh auto 0;padding:0 16px}
+.login form{display:grid;gap:12px;margin-top:18px}
+.login input{font:16px Figtree,sans-serif;min-height:48px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 14px}
+.login .alt{background:transparent;border:0;color:var(--mute);text-decoration:underline}
+.login .erro{color:var(--coral);min-height:1.4em;margin:0}
+.push{display:grid;gap:10px;margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
+.push .acoes{display:flex;gap:10px;flex-wrap:wrap}.push .acoes button{padding:0 16px}
+.topo{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.sair{min-height:40px;padding:0 12px;font-size:14px;color:var(--mute);background:transparent}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<section class="login" id="login" hidden>
+  <h1>Controle de Água</h1>
+  <p class="sub" id="loginSub">Entre para ver seus registros em qualquer aparelho.</p>
+  <form id="fLogin">
+    <input id="email" type="email" autocomplete="email" placeholder="Seu e-mail" required aria-label="E-mail">
+    <input id="senha" type="password" autocomplete="current-password" minlength="6" placeholder="Senha (mínimo 6 caracteres)" required aria-label="Senha">
+    <button type="submit" id="entrar">Entrar</button>
+    <button type="button" class="alt" id="trocar">Primeira vez? Criar conta</button>
+    <p class="erro" id="loginErro" role="alert"></p>
+  </form>
+</section>
+
+<div class="wrap" id="app" hidden>
+  <div class="topo"><h1>Controle de Água</h1><button type="button" class="sair" id="sair">Sair</button></div>
+  <p class="sub" id="hoje">Hoje</p>
+  <div class="alerta" id="alerta" role="alert" hidden><p><b>Ei, venha beber!</b><span id="alertaTxt"></span></p><button type="button" id="alertaBtn">+200 ml agora</button></div>
+
+  <section class="hero">
+    <div class="bottle" aria-hidden="true">
+      <svg viewBox="0 0 200 320" preserveAspectRatio="xMidYMid meet">
+        <defs>
+          <clipPath id="clipB"><path d="M78 18h44v26c0 10 34 22 34 52v196c0 12-10 20-22 20H66c-12 0-22-8-22-20V96c0-30 34-42 34-52z"/></clipPath>
+          <linearGradient id="gW" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fd8f5"/><stop offset="1" stop-color="#0f4c81"/></linearGradient>
+        </defs>
+        <g clip-path="url(#clipB)">
+          <rect x="0" y="0" width="200" height="320" fill="var(--card)"/>
+          <g id="agua" style="transition:transform .8s cubic-bezier(.3,.7,.3,1)">
+            <path class="wv wv2" fill="#29b6e8" d="M0 6 Q25 0 50 6 T100 6 T150 6 T200 6 T250 6 T300 6 T350 6 T400 6 V400 H0Z"/>
+            <path class="wv" fill="url(#gW)" d="M0 10 Q25 2 50 10 T100 10 T150 10 T200 10 T250 10 T300 10 T350 10 T400 10 V400 H0Z"/>
+          </g>
+          <g id="marcas" stroke="var(--mute)" stroke-width="1.5" opacity=".5"></g>
+        </g>
+        <path d="M78 18h44v26c0 10 34 22 34 52v196c0 12-10 20-22 20H66c-12 0-22-8-22-20V96c0-30 34-42 34-52z" fill="none" stroke="var(--deep)" stroke-width="4"/>
+        <rect x="74" y="6" width="52" height="16" rx="5" fill="var(--deep)"/>
+        <path d="M58 110v150" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".35"/>
+      </svg>
+    </div>
+    <div>
+      <div class="total"><span id="tot">0</span> <small>ml</small></div>
+      <div class="pct" id="pct">0% da meta de 2.000 ml</div>
+      <p class="falta" id="falta">Faltam 2.000 ml.</p>
+      <div class="ritmo" id="ritmo"></div>
+      <div class="cups" id="cups"></div>
+      <form class="row" id="fOutro">
+        <input id="outro" type="number" inputmode="numeric" min="10" max="3000" step="10" placeholder="Outra quantidade (ml)" aria-label="Outra quantidade em ml">
+        <button type="submit">Adicionar</button>
+      </form>
+    </div>
+  </section>
+
+  <section class="grid2">
+    <div class="card">
+      <h2>Hoje</h2>
+      <ul id="lista"></ul>
+    </div>
+    <div class="card">
+      <h2>Últimos 7 dias</h2>
+      <div class="week" id="semana"></div>
+      <div class="goalline" id="mediaTxt"></div>
+      <div class="streak" id="streak"></div>
+      <div class="cfg">
+        <label for="meta">Meta diária (ml)</label>
+        <input id="meta" type="number" inputmode="numeric" min="500" max="6000" step="100">
+        <button class="ghost" id="salvarMeta" type="button">Salvar meta</button>
+      </div>
+    </div>
+  </section>
+  <section class="card plano">
+    <h2>Plano do dia</h2>
+    <div class="marcos" id="marcos"></div>
+    <p class="note" id="planoNota"></p>
+    <details id="editar">
+      <summary>Editar horários e marcos</summary>
+      <div class="ed"><label for="acorda">Começo o dia às</label><input id="acorda" type="number" inputmode="numeric" min="4" max="14"><label for="dorme">e paro às</label><input id="dorme" type="number" inputmode="numeric" min="15" max="24"><label>h</label></div>
+      <div id="edMarcos"></div>
+      <div class="ed"><button type="button" class="ghost" id="addMarco">+ Adicionar marco</button></div>
+      <div class="ed"><label for="lembrete">Lembrar a cada</label><select id="lembrete"><option value="30">30 min</option><option value="60">1 hora</option><option value="90">1h30</option><option value="120">2 horas</option></select></div>
+      <div class="ed"><button type="button" id="salvarPlano">Salvar plano</button></div>
+      <p class="note">O último trecho vai sempre até a meta diária no horário em que você para.</p>
+    </details>
+    <div class="push" id="pushBox">
+      <h2 style="margin:0">Lembretes no celular</h2>
+      <p class="note" id="pushTxt">Verificando…</p>
+      <div class="acoes"><button type="button" id="pushBtn" hidden>Ativar lembretes</button><button type="button" class="ghost" id="testeBtn" hidden>Enviar notificação de teste</button></div>
+    </div>
+  </section>
+  <p class="status" id="status">Carregando seus registros…</p>
+  <p class="status" id="diag" hidden></p>
+</div>
+<div class="toast" id="toast" role="status"><span id="toastTxt"></span><button id="desfazer" type="button">Desfazer</button></div>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+window.addEventListener('error',e=>{const d=document.getElementById('diag');if(d){d.hidden=false;d.textContent='Erro: '+(e.message||'desconhecido')+' · me mande um print desta linha'}});
+window.addEventListener('unhandledrejection',e=>{const d=document.getElementById('diag');if(d){d.hidden=false;d.textContent='Erro: '+String(e.reason&&e.reason.message||e.reason)+' · me mande um print desta linha'}});
+</script>
+<script src="app.js"></script>
+</body>
+</html>
