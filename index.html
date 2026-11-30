@@ -113,6 +113,30 @@ details{margin-top:14px}summary{cursor:pointer;font-weight:600;min-height:44px;d
 .sair{min-height:40px;padding:0 12px;font-size:14px;color:var(--mute);background:transparent}
 [hidden]{display:none!important}
 #app.carregando{visibility:hidden}
+.linkbtn{background:none;border:0;min-height:0;padding:0;color:inherit;text-decoration:underline;font:inherit;font-weight:600}
+.convite{position:fixed;inset:0;z-index:20;background:rgba(3,10,20,.62);display:grid;place-items:center;padding:16px;animation:aparece .2s ease-out}
+.convite .cartao{position:relative;width:min(420px,100%);max-height:calc(100dvh - 32px);overflow:auto;background:light-dark(#fff,#12263c);color:var(--ink);border-radius:24px;padding:26px 22px 0;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.convite h2{font:700 22px/1.15 Outfit,sans-serif;margin:4px 28px 10px}
+.convite p{margin:0 0 18px;font-size:16px}
+.convite .principal{width:100%;min-height:52px;border:0;border-radius:999px;background:var(--deep);color:#fff;font:700 17px Figtree,sans-serif}
+.convite .alt{background:none;border:0;color:var(--mute);text-decoration:underline;margin:6px 0 4px;width:100%}
+.convite .fechar{position:absolute;top:10px;right:10px;width:40px;height:40px;min-height:0;border-radius:50%;border:0;background:transparent;color:var(--mute);font-size:18px}
+.passos{list-style:none;margin:0 auto 14px;padding:0;display:grid;gap:12px;max-width:300px;counter-reset:p}
+.passos li{display:grid;grid-template-columns:auto auto 1fr;align-items:center;gap:10px;border:0;padding:0;text-align:left;counter-increment:p}
+.passos li span::before{content:counter(p) ". ";font-weight:700}
+.passos li span{font-size:16px;white-space:nowrap}
+.passos svg{width:34px;height:34px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.passos svg .f{fill:currentColor;stroke:none}
+.passos small{color:var(--mute);font-size:13px;line-height:1.25}
+.passos .chip{background:var(--deep);color:#fff;border-radius:8px;padding:4px 10px;font-size:14px}
+.vitrine{position:relative;height:190px;margin:10px -22px 0;background:linear-gradient(160deg,#29b6e8,#0f4c81);overflow:hidden;border-radius:0 0 24px 24px}
+.vitrine .tela{position:absolute;right:-30px;top:26px;width:230px;height:260px;border-radius:38px;background:#0b1a2b;border:7px solid #1d2b3a;transform:rotate(-12deg)}
+.vitrine .hora{color:#fff;font:600 14px Figtree,sans-serif;margin:16px 0 0 26px}
+.vitrine .icone{width:52px;height:52px;border-radius:14px;margin:22px 0 0 26px;background:url(icon-192.png) center/cover}
+.vitrine .notif{position:absolute;left:14px;right:14px;bottom:16px;display:grid;grid-template-columns:34px 1fr auto;gap:10px;align-items:center;text-align:left;background:rgba(255,255,255,.93);color:#0c2440;border-radius:16px;padding:10px 12px;font-size:13px;line-height:1.3;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.vitrine .ni{width:34px;height:34px;border-radius:9px;background:url(icon-192.png) center/cover}
+.vitrine .notif b{display:block;font-size:14px}.vitrine .notif em{font-style:normal;color:#5a7189;font-size:12px;align-self:start}
+@keyframes aparece{from{opacity:0}}
 .abrindo{position:fixed;inset:0;display:grid;place-items:center;align-content:center;gap:14px;background:var(--bg);z-index:10;transition:opacity .3s}
 .abrindo.sai{opacity:0}
 .abrindo svg{width:96px;height:125px;overflow:visible}
@@ -149,14 +173,7 @@ details{margin-top:14px}summary{cursor:pointer;font-weight:600;min-height:44px;d
     <button type="submit" id="salvarSenha">Salvar nova senha</button>
     <p class="erro" id="novaErro" role="alert"></p>
   </form>
-  <details class="guia" id="guiaLogin">
-    <summary>Como instalar o app no celular</summary>
-    <h3>iPhone</h3>
-    <ol><li>Abra este endereço no <b>Safari</b>.</li><li>Toque em <b>Compartilhar</b> (o quadrado com a seta para cima).</li><li>Toque em <b>Adicionar à Tela de Início</b> e depois em <b>Adicionar</b>.</li><li>Abra o app pelo ícone novo da gota, entre na sua conta e toque em <b>Ativar lembretes</b>.</li></ol>
-    <p class="note">Os lembretes no iPhone só funcionam com o app aberto pelo ícone da Tela de Início (iOS 16.4 ou mais novo).</p>
-    <h3>Android</h3>
-    <ol><li>Abra este endereço no <b>Chrome</b>.</li><li>Toque em <b>Instalar app</b> (ou no menu ⋮ → <b>Adicionar à tela inicial</b>).</li><li>Abra pelo ícone, entre e toque em <b>Ativar lembretes</b>.</li></ol>
-  </details>
+  <button type="button" class="alt" id="comoInstalar" hidden>Como instalar o app no celular</button>
 </section>
 
 <div class="abrindo" id="abrindo" role="status" aria-label="Carregando">
@@ -172,7 +189,7 @@ details{margin-top:14px}summary{cursor:pointer;font-weight:600;min-height:44px;d
 <div class="wrap carregando" id="app" hidden>
   <div class="topo"><h1>Controle de Água</h1><button type="button" class="sair" id="sair">Sair</button></div>
   <p class="sub" id="hoje">Hoje</p>
-  <div class="instalar" id="instalarAviso" hidden><b>Instale o app para receber os lembretes.</b> <span id="instalarTxt"></span></div>
+  <div class="instalar" id="instalarAviso" hidden><b>Instale o app para receber os lembretes.</b> <button type="button" class="linkbtn" id="instalarVer">Ver como instalar</button></div>
   <div class="alerta" id="alerta" role="alert" hidden><p><b>Ei, venha beber!</b><span id="alertaTxt"></span></p><button type="button" id="alertaBtn">+200 ml agora</button></div>
 
   <section class="hero">
@@ -246,6 +263,38 @@ details{margin-top:14px}summary{cursor:pointer;font-weight:600;min-height:44px;d
   </section>
   <p class="status" id="status">Carregando seus registros…</p>
   <p class="status" id="diag" hidden></p>
+</div>
+
+<div class="convite" id="convite" hidden role="dialog" aria-modal="true" aria-labelledby="conviteTit">
+  <div class="cartao">
+    <button type="button" class="fechar" id="conviteFechar" aria-label="Fechar">✕</button>
+    <div id="passo1">
+      <h2 id="conviteTit">Controle de Água no seu celular</h2>
+      <p>Instale direto no aparelho, <b>sem loja</b>, para receber o aviso <b>"Ei, venha beber!"</b> e abrir com um toque.</p>
+      <button type="button" class="principal" id="conviteSim">Instalar o app</button>
+      <button type="button" class="alt" id="conviteNao">Agora não</button>
+    </div>
+    <div id="passo2" hidden>
+      <h2>Instalar em 4 toques</h2>
+      <ol class="passos" id="passosIOS">
+        <li><span>Toque em</span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.5"/><circle cx="7.5" cy="12" r="1.3" class="f"/><circle cx="12" cy="12" r="1.3" class="f"/><circle cx="16.5" cy="12" r="1.3" class="f"/></svg><small>no canto da barra do Safari</small></li>
+        <li><span>Toque em</span><svg viewBox="0 0 24 24"><path d="M8 9H6.5A1.5 1.5 0 0 0 5 10.5v9A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-9A1.5 1.5 0 0 0 17.5 9H16"/><path d="M12 15V3M8 6.5 12 3l4 3.5"/></svg><small>Compartilhar</small></li>
+        <li><span>Toque em</span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.5"/><path d="m8 10.5 4 4 4-4"/></svg><small>Ver mais</small></li>
+        <li><span>Escolha</span><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/><path d="M12 8v8M8 12h8"/></svg><small>Adicionar à Tela de Início</small></li>
+      </ol>
+      <ol class="passos" id="passosAndroid" hidden>
+        <li><span>Toque em</span><svg viewBox="0 0 24 24"><circle cx="12" cy="5.5" r="1.4" class="f"/><circle cx="12" cy="12" r="1.4" class="f"/><circle cx="12" cy="18.5" r="1.4" class="f"/></svg><small>menu do Chrome</small></li>
+        <li><span>Escolha</span><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/><path d="M12 8v8M8 12h8"/></svg><small>Instalar app ou Adicionar à tela inicial</small></li>
+        <li><span>Confirme em</span><b class="chip">Instalar</b><small></small></li>
+      </ol>
+      <p class="note" id="passosNota">Não aparece o ⋯? Toque direto em Compartilhar na barra de baixo. Depois, abra pelo ícone da gota e toque em <b>Ativar lembretes</b>.</p>
+      <button type="button" class="principal" id="conviteOk">Entendi</button>
+    </div>
+    <div class="vitrine" aria-hidden="true">
+      <div class="tela"><div class="hora">9:41</div><div class="icone"></div></div>
+      <div class="notif"><div class="ni"></div><div><b>💧 Ei, venha beber!</b><span>Você está 300 ml atrás do ritmo. Meta: 1.000 ml até as 13h.</span></div><em>agora</em></div>
+    </div>
+  </div>
 </div>
 <div class="toast" id="toast" role="status"><span id="toastTxt"></span><button id="desfazer" type="button">Desfazer</button></div>
 

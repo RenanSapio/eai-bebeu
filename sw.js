@@ -1,5 +1,5 @@
 // Service worker do Controle de Água: recebe as notificações e guarda a tela para abrir rápido.
-const CACHE = 'agua-v5';
+const CACHE = 'agua-v6';
 const ARQS = ['./', './index.html', './config.js', './manifest.webmanifest', './icon-192.png', './apple-touch-icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARQS)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });

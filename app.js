@@ -82,13 +82,36 @@ function renderRitmo() {
 }
 function toast(txt, undo) { undoFn = undo || null; $('desfazer').style.display = undo ? '' : 'none'; $('toastTxt').textContent = txt; $('toast').classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').classList.remove('on'), 4000); }
 const status = t => { $('status').textContent = t; };
-function mostrarInstalar() {
-  if (standalone) { $('instalarAviso').hidden = true; return; }
-  const android = /Android/i.test(navigator.userAgent);
-  if (!isIOS && !android) { $('instalarAviso').hidden = true; return; }
-  $('instalarTxt').textContent = isIOS ? 'No Safari, toque em Compartilhar (o quadrado com a seta) → Adicionar à Tela de Início, e abra pelo ícone da gota.' : 'No Chrome, toque em Instalar app (ou menu ⋮ → Adicionar à tela inicial) e abra pelo ícone.';
-  $('instalarAviso').hidden = false;
+const isAndroid = /Android/i.test(navigator.userAgent);
+const podeInstalar = !standalone && (isIOS || isAndroid);
+let promptInstalar = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); promptInstalar = e; });
+function mostrarInstalar() { $('instalarAviso').hidden = !podeInstalar; }
+function abrirConvite(direto) {
+  $('passo1').hidden = !!direto; $('passo2').hidden = !direto;
+  $('passosIOS').hidden = !isIOS; $('passosAndroid').hidden = isIOS;
+  $('passosNota').hidden = !isIOS;
+  $('convite').hidden = false;
 }
+const fecharConvite = () => { $('convite').hidden = true; };
+function talvezConvidar() {
+  if (!podeInstalar) return;
+  let ate = 0; try { ate = Number(localStorage.getItem('agua-convite-ate')) || 0; } catch (_) {}
+  if (Date.now() > ate) setTimeout(() => abrirConvite(false), 600);
+}
+$('conviteSim').addEventListener('click', async () => {
+  if (promptInstalar) { promptInstalar.prompt(); try { await promptInstalar.userChoice; } catch (_) {} promptInstalar = null; fecharConvite(); return; }
+  abrirConvite(true);
+});
+$('conviteNao').addEventListener('click', () => { try { localStorage.setItem('agua-convite-ate', String(Date.now() + 3 * 864e5)); } catch (_) {} fecharConvite(); });
+$('conviteFechar').addEventListener('click', fecharConvite);
+$('conviteOk').addEventListener('click', fecharConvite);
+$('convite').addEventListener('click', e => { if (e.target === $('convite')) fecharConvite(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('convite').hidden) fecharConvite(); });
+$('instalarVer').addEventListener('click', () => abrirConvite(true));
+$('comoInstalar').hidden = !podeInstalar;
+$('comoInstalar').addEventListener('click', () => abrirConvite(true));
+talvezConvidar();
 
 // ---------- dados ----------
 async function carregar() {
