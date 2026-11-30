@@ -1,5 +1,5 @@
-// Service worker do Controle de Água: recebe as notificações e guarda a tela para abrir rápido.
-const CACHE = 'agua-v6';
+// Service worker do E aí, bebeu?: recebe as notificações e guarda a tela para abrir rápido.
+const CACHE = 'agua-v7';
 const ARQS = ['./', './index.html', './config.js', './manifest.webmanifest', './icon-192.png', './apple-touch-icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARQS)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
@@ -12,7 +12,7 @@ self.addEventListener('fetch', e => {
 self.addEventListener('push', e => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (_) { d = { body: e.data ? e.data.text() : '' }; }
-  e.waitUntil(self.registration.showNotification(d.title || '💧 Ei, venha beber!', {
+  e.waitUntil(self.registration.showNotification(d.title || '💧 E aí, bebeu?', {
     body: d.body || 'Hora de beber água.',
     icon: 'icon-192.png', badge: 'icon-192.png', tag: 'agua', renotify: true,
     data: { url: d.url || './' }

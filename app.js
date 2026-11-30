@@ -1,4 +1,4 @@
-// Controle de Água · app (GitHub Pages + Supabase)
+// E aí, bebeu? · app (GitHub Pages + Supabase)
 {
 const CFG = window.AGUA_CONFIG || {};
 const $ = id => document.getElementById(id);
@@ -192,8 +192,8 @@ async function estadoPush() {
   if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) { txt.textContent = 'Este navegador não aceita notificações. No iPhone, use o app pela Tela de Início (iOS 16.4 ou mais novo).'; return; }
   if (Notification.permission === 'denied') { txt.textContent = 'As notificações estão bloqueadas. Libere em Ajustes → Notificações → Água, e abra o app de novo.'; return; }
   const reg = await navigator.serviceWorker.ready; const sub = await reg.pushManager.getSubscription();
-  if (sub && Notification.permission === 'granted') { await guardarSub(sub); txt.textContent = 'Lembretes ativos neste aparelho. O aviso "Ei, venha beber!" chega mesmo com o app fechado.'; teste.hidden = false; }
-  else { txt.textContent = 'Ative para receber "Ei, venha beber!" quando ficar atrás do ritmo, mesmo com o app fechado.'; btn.hidden = false; }
+  if (sub && Notification.permission === 'granted') { await guardarSub(sub); txt.textContent = 'Lembretes ativos neste aparelho. O aviso "E aí, bebeu?" chega mesmo com o app fechado.'; teste.hidden = false; }
+  else { txt.textContent = 'Ative para receber "E aí, bebeu?" quando ficar atrás do ritmo, mesmo com o app fechado.'; btn.hidden = false; }
 }
 async function guardarSub(sub) { const j = sub.toJSON(); await sb.from('push_subs').upsert({ endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, user_id: user.id }); }
 $('pushBtn').addEventListener('click', async () => {

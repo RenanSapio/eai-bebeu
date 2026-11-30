@@ -1,6 +1,6 @@
 {
-  "name": "Controle de Água",
-  "short_name": "Água",
+  "name": "E aí, bebeu?",
+  "short_name": "E aí, bebeu?",
   "description": "Controle de quanto você bebe de água, com metas por horário e lembretes.",
   "lang": "pt-BR",
   "start_url": "./",
