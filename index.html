@@ -112,6 +112,17 @@ details{margin-top:14px}summary{cursor:pointer;font-weight:600;min-height:44px;d
 .topo{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
 .sair{min-height:40px;padding:0 12px;font-size:14px;color:var(--mute);background:transparent}
 [hidden]{display:none!important}
+#app.carregando{visibility:hidden}
+.abrindo{position:fixed;inset:0;display:grid;place-items:center;align-content:center;gap:14px;background:var(--bg);z-index:10;transition:opacity .3s}
+.abrindo.sai{opacity:0}
+.abrindo svg{width:96px;height:125px;overflow:visible}
+.abrindo .nivel{transform:translateY(120px);animation:enche 1.6s cubic-bezier(.4,0,.2,1) forwards}
+.abrindo.cheia .nivel{animation:none;transform:translateY(-6px);transition:transform .35s ease-out}
+.abrindo .onda{animation:ondaG 1.2s linear infinite}
+@keyframes ondaG{to{transform:translateX(-50px)}}
+.abrindo p{margin:0;color:var(--mute);font:600 15px Figtree,sans-serif}
+@keyframes enche{0%{transform:translateY(120px)}100%{transform:translateY(30px)}}
+@media (prefers-reduced-motion:reduce){.abrindo .nivel{animation:none;transform:translateY(60px)}.abrindo .onda{animation:none}}
 .guia{margin-top:22px;border:1px solid var(--line);border-radius:16px;padding:4px 16px;background:var(--card)}
 .guia summary{font-weight:600}
 .guia ol{margin:6px 0 12px;padding-left:20px}.guia li{display:list-item;border:0;padding:3px 0}
@@ -148,7 +159,17 @@ details{margin-top:14px}summary{cursor:pointer;font-weight:600;min-height:44px;d
   </details>
 </section>
 
-<div class="wrap" id="app" hidden>
+<div class="abrindo" id="abrindo" role="status" aria-label="Carregando">
+  <svg viewBox="0 0 100 130" aria-hidden="true">
+    <defs><clipPath id="clipGota"><path d="M50 4C50 4 12 52 12 84a38 38 0 0 0 76 0C88 52 50 4 50 4Z"/></clipPath>
+    <linearGradient id="gGota" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fd8f5"/><stop offset="1" stop-color="#0f4c81"/></linearGradient></defs>
+    <g clip-path="url(#clipGota)"><rect width="100" height="130" fill="var(--card)"/>
+      <g class="nivel"><path class="onda" fill="url(#gGota)" d="M0 8Q12.5 0 25 8T50 8T75 8T100 8T125 8T150 8T175 8T200 8V200H0Z"/></g></g>
+    <path d="M50 4C50 4 12 52 12 84a38 38 0 0 0 76 0C88 52 50 4 50 4Z" fill="none" stroke="var(--deep)" stroke-width="4" stroke-linejoin="round"/>
+  </svg>
+  <p>Carregando…</p>
+</div>
+<div class="wrap carregando" id="app" hidden>
   <div class="topo"><h1>Controle de Água</h1><button type="button" class="sair" id="sair">Sair</button></div>
   <p class="sub" id="hoje">Hoje</p>
   <div class="instalar" id="instalarAviso" hidden><b>Instale o app para receber os lembretes.</b> <span id="instalarTxt"></span></div>

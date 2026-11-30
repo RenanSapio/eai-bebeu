@@ -103,24 +103,35 @@ async function carregar() {
   else { aplicaPerfil(p.data); if (p.data.tz !== tz) sb.from('perfil').update({ tz }).eq('user_id', user.id).then(() => {}); }
   regs = r.data.map(x => ({ id: x.id, ml: x.ml, t: new Date(x.t).getTime() }));
   status('Sincronizado · aparece em qualquer aparelho em que você entrar.');
-  render();
+  render(); pronto(); guardarCache();
 }
+let abriuEm = Date.now();
+function pronto(imediato) {
+  $('app').classList.remove('carregando');
+  const sp = $('abrindo'); if (sp.hidden) return;
+  if (imediato) { sp.hidden = true; return; }
+  const espera = Math.max(0, 700 - (Date.now() - abriuEm)); // a gota aparece pelo menos 0,7 s, para não piscar
+  setTimeout(() => { sp.classList.add('cheia'); setTimeout(() => { sp.classList.add('sai'); setTimeout(() => { sp.hidden = true; sp.classList.remove('cheia', 'sai'); }, 300); }, 380); }, espera);
+}
+const cacheKey = () => 'agua-cache-' + (user ? user.id : '');
+function guardarCache() { try { localStorage.setItem(cacheKey(), JSON.stringify({ dia: key(new Date()), cfg, regs: regs.filter(r => typeof r.id === 'number') })); } catch (_) {} }
+function lerCache() { try { const c = JSON.parse(localStorage.getItem(cacheKey()) || 'null'); if (c && c.dia === key(new Date()) && c.cfg && Array.isArray(c.regs)) { cfg = c.cfg; regs = c.regs; return true; } } catch (_) {} return false; }
 function aplicaPerfil(p) { cfg = { goal: p.goal, wake: p.wake, sleep: p.sleep, remind: p.remind, plan: Array.isArray(p.plan) ? p.plan : DEF.plan }; }
-async function salvarPerfil(campos) { const { error } = await sb.from('perfil').update({ ...campos, updated_at: new Date().toISOString() }).eq('user_id', user.id); if (error) toast('Não consegui salvar: ' + error.message); }
+async function salvarPerfil(campos) { guardarCache(); const { error } = await sb.from('perfil').update({ ...campos, updated_at: new Date().toISOString() }).eq('user_id', user.id); if (error) toast('Não consegui salvar: ' + error.message); }
 
 async function add(ml, t) {
   ml = Math.round(Number(ml)); if (!(ml >= 10 && ml <= 3000)) return;
   const tmp = { id: 'tmp' + Math.random(), ml, t: t || Date.now() }; regs.push(tmp); render();
   const { data, error } = await sb.from('registros').insert({ ml, t: new Date(tmp.t).toISOString() }).select('id').single();
   if (error) { regs = regs.filter(x => x !== tmp); render(); toast('Não consegui salvar: ' + error.message); return null; }
-  tmp.id = data.id; return tmp;
+  tmp.id = data.id; guardarCache(); return tmp;
 }
 async function remover(id) {
   const r = regs.find(x => String(x.id) === String(id)); if (!r) return;
   regs = regs.filter(x => x !== r); render();
   const { error } = await sb.from('registros').delete().eq('id', r.id);
   if (error) { regs.push(r); render(); toast('Não consegui remover: ' + error.message); return; }
-  toast(fmt(r.ml) + ' ml removido', () => add(r.ml, r.t));
+  guardarCache(); toast(fmt(r.ml) + ' ml removido', () => add(r.ml, r.t));
 }
 
 // ---------- eventos ----------
@@ -213,15 +224,15 @@ function mostrar(logado) { if (recuperando) logado = false; $('login').hidden = 
 // ---------- início ----------
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 if (!configurado || !window.supabase) {
-  mostrar(false); $('fLogin').hidden = true;
+  mostrar(false); $('abrindo').hidden = true; $('fLogin').hidden = true;
   $('loginSub').textContent = !configurado ? 'Falta configurar: preencha a Project URL e a chave anon no arquivo config.js.' : 'Não consegui carregar a biblioteca do Supabase. Confira a internet e abra de novo.';
 } else {
   sb = window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
   sb.auth.onAuthStateChange((ev, session) => {
     if (ev === 'PASSWORD_RECOVERY') { recuperando = true; $('login').hidden = false; $('app').hidden = true; $('fLogin').hidden = true; $('fNova').hidden = false; $('loginSub').textContent = 'Criar nova senha'; }
     const novo = session && session.user;
-    if (novo && (!user || user.id !== novo.id)) { user = novo; mostrar(true); status('Carregando seus registros…'); setTimeout(() => carregar().then(estadoPush), 0); }
-    else if (!novo) { user = null; regs = []; mostrar(false); }
+    if (novo && (!user || user.id !== novo.id)) { user = novo; mostrar(true); if (lerCache()) { render(); pronto(true); status('Atualizando…'); } else { const sp = $('abrindo'); if (sp.hidden) { sp.hidden = false; abriuEm = Date.now(); } status('Carregando seus registros…'); } setTimeout(() => carregar().then(estadoPush), 0); }
+    else if (!novo) { user = null; regs = []; mostrar(false); $('abrindo').hidden = true; }
   });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && user) carregar(); });
   setInterval(() => { if (user) render(); }, 60000);
