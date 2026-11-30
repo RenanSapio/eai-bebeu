@@ -74,8 +74,8 @@ li button{min-height:40px;min-width:44px;padding:0 12px;font-size:14px;color:var
 .cfg label{color:var(--mute);font-size:14px}
 .cfg input{width:110px;font:16px Figtree,sans-serif;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 10px}
 .status{font-size:13px;color:var(--mute);margin-top:22px}
-.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(120px);background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:14px;display:flex;gap:14px;align-items:center;transition:transform .25s;z-index:5;max-width:92vw}
-.toast.on{transform:translateX(-50%) translateY(0)}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(calc(100% + 40px + env(safe-area-inset-bottom)));opacity:0;visibility:hidden;pointer-events:none;transition:transform .25s,opacity .25s,visibility 0s .25s;background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:14px;display:flex;gap:14px;align-items:center;z-index:5;width:max-content;max-width:min(92vw,520px)}
+.toast.on{transform:translateX(-50%) translateY(0);opacity:1;visibility:visible;pointer-events:auto;transition:transform .25s,opacity .25s}
 .toast button{min-height:36px;background:transparent;color:var(--water2);border:0;padding:0 6px}
 .ritmo{border-radius:16px;padding:12px 14px;margin:0 0 16px;background:light-dark(#e3f3fb,#143650);font-size:15px}
 .ritmo b{font-weight:600}.ritmo .st{font:600 16px Outfit,sans-serif;display:block;margin-bottom:2px}
@@ -112,6 +112,12 @@ details{margin-top:14px}summary{cursor:pointer;font-weight:600;min-height:44px;d
 .topo{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
 .sair{min-height:40px;padding:0 12px;font-size:14px;color:var(--mute);background:transparent}
 [hidden]{display:none!important}
+.guia{margin-top:22px;border:1px solid var(--line);border-radius:16px;padding:4px 16px;background:var(--card)}
+.guia summary{font-weight:600}
+.guia ol{margin:6px 0 12px;padding-left:20px}.guia li{display:list-item;border:0;padding:3px 0}
+.guia h3{font:600 16px Outfit,sans-serif;margin:12px 0 2px}
+.instalar{background:light-dark(#e3f3fb,#143650);border-radius:16px;padding:12px 14px;margin-top:16px;font-size:15px}
+.instalar b{font-family:Outfit,sans-serif}
 </style>
 </head>
 <body>
@@ -123,13 +129,29 @@ details{margin-top:14px}summary{cursor:pointer;font-weight:600;min-height:44px;d
     <input id="senha" type="password" autocomplete="current-password" minlength="6" placeholder="Senha (mínimo 6 caracteres)" required aria-label="Senha">
     <button type="submit" id="entrar">Entrar</button>
     <button type="button" class="alt" id="trocar">Primeira vez? Criar conta</button>
+    <button type="button" class="alt" id="esqueci">Esqueci minha senha</button>
     <p class="erro" id="loginErro" role="alert"></p>
   </form>
+  <form id="fNova" hidden>
+    <p class="sub">Escolha a nova senha da sua conta.</p>
+    <input id="novaSenha" type="password" autocomplete="new-password" minlength="6" placeholder="Nova senha (mínimo 6 caracteres)" required aria-label="Nova senha">
+    <button type="submit" id="salvarSenha">Salvar nova senha</button>
+    <p class="erro" id="novaErro" role="alert"></p>
+  </form>
+  <details class="guia" id="guiaLogin">
+    <summary>Como instalar o app no celular</summary>
+    <h3>iPhone</h3>
+    <ol><li>Abra este endereço no <b>Safari</b>.</li><li>Toque em <b>Compartilhar</b> (o quadrado com a seta para cima).</li><li>Toque em <b>Adicionar à Tela de Início</b> e depois em <b>Adicionar</b>.</li><li>Abra o app pelo ícone novo da gota, entre na sua conta e toque em <b>Ativar lembretes</b>.</li></ol>
+    <p class="note">Os lembretes no iPhone só funcionam com o app aberto pelo ícone da Tela de Início (iOS 16.4 ou mais novo).</p>
+    <h3>Android</h3>
+    <ol><li>Abra este endereço no <b>Chrome</b>.</li><li>Toque em <b>Instalar app</b> (ou no menu ⋮ → <b>Adicionar à tela inicial</b>).</li><li>Abra pelo ícone, entre e toque em <b>Ativar lembretes</b>.</li></ol>
+  </details>
 </section>
 
 <div class="wrap" id="app" hidden>
   <div class="topo"><h1>Controle de Água</h1><button type="button" class="sair" id="sair">Sair</button></div>
   <p class="sub" id="hoje">Hoje</p>
+  <div class="instalar" id="instalarAviso" hidden><b>Instale o app para receber os lembretes.</b> <span id="instalarTxt"></span></div>
   <div class="alerta" id="alerta" role="alert" hidden><p><b>Ei, venha beber!</b><span id="alertaTxt"></span></p><button type="button" id="alertaBtn">+200 ml agora</button></div>
 
   <section class="hero">
@@ -209,8 +231,8 @@ details{margin-top:14px}summary{cursor:pointer;font-weight:600;min-height:44px;d
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
-window.addEventListener('error',e=>{const d=document.getElementById('diag');if(d){d.hidden=false;d.textContent='Erro: '+(e.message||'desconhecido')+' · me mande um print desta linha'}});
-window.addEventListener('unhandledrejection',e=>{const d=document.getElementById('diag');if(d){d.hidden=false;d.textContent='Erro: '+String(e.reason&&e.reason.message||e.reason)+' · me mande um print desta linha'}});
+window.addEventListener('error',e=>{const d=document.getElementById('diag');if(d){d.hidden=false;d.textContent='Erro: '+(e.message||'desconhecido')+' · feche e abra o app de novo. Se continuar, avise quem te passou o app.'}});
+window.addEventListener('unhandledrejection',e=>{const d=document.getElementById('diag');if(d){d.hidden=false;d.textContent='Erro: '+String(e.reason&&e.reason.message||e.reason)+' · feche e abra o app de novo. Se continuar, avise quem te passou o app.'}});
 </script>
 <script src="app.js"></script>
 </body>

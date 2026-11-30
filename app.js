@@ -15,7 +15,7 @@ const standalone = window.matchMedia('(display-mode: standalone)').matches || na
 let sb = null, user = null;
 let cfg = JSON.parse(JSON.stringify(DEF));
 let regs = []; // {id, ml, t}
-let undoFn = null, toastTimer = null, modoCriar = false;
+let undoFn = null, toastTimer = null, modoCriar = false, recuperando = false;
 
 const configurado = CFG.SUPABASE_URL && !/COLE_AQUI/.test(CFG.SUPABASE_URL) && CFG.SUPABASE_ANON_KEY && !/COLE_AQUI/.test(CFG.SUPABASE_ANON_KEY);
 
@@ -82,6 +82,13 @@ function renderRitmo() {
 }
 function toast(txt, undo) { undoFn = undo || null; $('desfazer').style.display = undo ? '' : 'none'; $('toastTxt').textContent = txt; $('toast').classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').classList.remove('on'), 4000); }
 const status = t => { $('status').textContent = t; };
+function mostrarInstalar() {
+  if (standalone) { $('instalarAviso').hidden = true; return; }
+  const android = /Android/i.test(navigator.userAgent);
+  if (!isIOS && !android) { $('instalarAviso').hidden = true; return; }
+  $('instalarTxt').textContent = isIOS ? 'No Safari, toque em Compartilhar (o quadrado com a seta) → Adicionar à Tela de Início, e abra pelo ícone da gota.' : 'No Chrome, toque em Instalar app (ou menu ⋮ → Adicionar à tela inicial) e abra pelo ícone.';
+  $('instalarAviso').hidden = false;
+}
 
 // ---------- dados ----------
 async function carregar() {
@@ -147,7 +154,7 @@ const b64ToBytes = s => { const p = '='.repeat((4 - s.length % 4) % 4), b = atob
 async function estadoPush() {
   const txt = $('pushTxt'), btn = $('pushBtn'), teste = $('testeBtn');
   btn.hidden = true; teste.hidden = true;
-  if (isIOS && !standalone) { txt.textContent = 'No iPhone, os lembretes só funcionam com o app na Tela de Início: toque em Compartilhar (o quadrado com a seta) → "Adicionar à Tela de Início", e abra o app pelo ícone novo.'; return; }
+  if (isIOS && !standalone) { txt.textContent = 'No iPhone, os lembretes só funcionam com o app instalado na Tela de Início (veja o aviso no topo).'; return; }
   if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) { txt.textContent = 'Este navegador não aceita notificações. No iPhone, use o app pela Tela de Início (iOS 16.4 ou mais novo).'; return; }
   if (Notification.permission === 'denied') { txt.textContent = 'As notificações estão bloqueadas. Libere em Ajustes → Notificações → Água, e abra o app de novo.'; return; }
   const reg = await navigator.serviceWorker.ready; const sub = await reg.pushManager.getSubscription();
@@ -185,8 +192,23 @@ $('fLogin').addEventListener('submit', async e => {
   if (modoCriar && !res.data.session) { $('loginErro').textContent = 'Conta criada! Abra o e-mail de confirmação, toque no link e depois entre aqui.'; $('trocar').click(); }
 });
 $('sair').addEventListener('click', async () => { await sb.auth.signOut(); });
+$('esqueci').addEventListener('click', async () => {
+  const email = $('email').value.trim();
+  if (!email) { $('loginErro').textContent = 'Digite seu e-mail acima e toque de novo em "Esqueci minha senha".'; $('email').focus(); return; }
+  $('esqueci').disabled = true;
+  const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.href.split('#')[0] });
+  $('esqueci').disabled = false;
+  $('loginErro').textContent = error ? 'Não consegui enviar: ' + error.message : 'Enviamos um e-mail com o link para criar uma nova senha. Confira também o spam.';
+});
+$('fNova').addEventListener('submit', async e => {
+  e.preventDefault(); $('salvarSenha').disabled = true;
+  const { error } = await sb.auth.updateUser({ password: $('novaSenha').value });
+  $('salvarSenha').disabled = false;
+  if (error) { $('novaErro').textContent = 'Não consegui salvar: ' + error.message; return; }
+  recuperando = false; $('fNova').hidden = true; $('fLogin').hidden = false; mostrar(true); toast('Senha alterada');
+});
 
-function mostrar(logado) { $('login').hidden = logado; $('app').hidden = !logado; }
+function mostrar(logado) { if (recuperando) logado = false; $('login').hidden = logado; $('app').hidden = !logado; if (logado) mostrarInstalar(); }
 
 // ---------- início ----------
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
@@ -195,7 +217,8 @@ if (!configurado || !window.supabase) {
   $('loginSub').textContent = !configurado ? 'Falta configurar: preencha a Project URL e a chave anon no arquivo config.js.' : 'Não consegui carregar a biblioteca do Supabase. Confira a internet e abra de novo.';
 } else {
   sb = window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
-  sb.auth.onAuthStateChange((_ev, session) => {
+  sb.auth.onAuthStateChange((ev, session) => {
+    if (ev === 'PASSWORD_RECOVERY') { recuperando = true; $('login').hidden = false; $('app').hidden = true; $('fLogin').hidden = true; $('fNova').hidden = false; $('loginSub').textContent = 'Criar nova senha'; }
     const novo = session && session.user;
     if (novo && (!user || user.id !== novo.id)) { user = novo; mostrar(true); status('Carregando seus registros…'); setTimeout(() => carregar().then(estadoPush), 0); }
     else if (!novo) { user = null; regs = []; mostrar(false); }
